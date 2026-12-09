@@ -1,7 +1,7 @@
 @echo off
 setlocal
 echo ============================================
-echo   Sidekick EDR v5.0 - Windows Build Script
+echo   Sidekick EDR v5.1 - Windows Build Script
 echo ============================================
 echo.
 
@@ -10,34 +10,39 @@ cd /d "%SCRIPT_DIR%"
 
 if not exist "sidekick.py" (
     echo ERROR: sidekick.py not found in %SCRIPT_DIR%
-    echo Make sure sidekick.py and BUILD_WINDOWS.bat are in the SAME folder.
+    pause & exit /b 1
+)
+if not exist "sidekick_edr\__init__.py" (
+    echo ERROR: the sidekick_edr folder must sit next to sidekick.py.
     pause & exit /b 1
 )
 
-echo [1/3] Installing dependencies...
-pip install -r requirements.txt
+echo [1/4] Installing dependencies...
+python -m pip install -r requirements-dev.txt
 if errorlevel 1 ( echo ERROR: pip install failed. & pause & exit /b 1 )
 
 echo.
-echo [2/3] Building standalone .exe ...
-pyinstaller --noconsole --onefile --name "Sidekick" ^
-  --hidden-import customtkinter ^
-  --hidden-import psutil ^
-  --hidden-import cryptography ^
-  --hidden-import cryptography.fernet ^
-  --hidden-import cryptography.hazmat.primitives.ciphers.aead ^
-  --hidden-import kyber_py ^
-  --hidden-import kyber_py.kyber ^
+echo [2/4] Running tests...
+python -m pytest -q tests
+if errorlevel 1 ( echo ERROR: tests failed - not building. & pause & exit /b 1 )
+
+echo.
+echo [3/4] Building standalone .exe ...
+rem --uac-admin embeds a manifest that requests elevation, so the exe no longer
+rem relaunches itself through ShellExecute.
+python -m PyInstaller --noconfirm --clean --noconsole --onefile --uac-admin --name "Sidekick" ^
   --collect-all customtkinter ^
   --collect-all kyber_py ^
+  --collect-data certifi ^
+  --hidden-import cryptography.hazmat.primitives.ciphers.aead ^
   "%SCRIPT_DIR%sidekick.py"
-
 if errorlevel 1 ( echo ERROR: Build failed. & pause & exit /b 1 )
 
 echo.
-echo [3/3] Done!
+echo [4/4] Done!
 echo Your executable: dist\Sidekick.exe
 echo.
-echo Send ONLY Sidekick.exe to users - no dependencies needed on their machine.
+echo Tip: sign dist\Sidekick.exe with your code-signing certificate (signtool sign /fd SHA256 ...)
+echo      before distributing - unsigned admin tools are often flagged by SmartScreen/Defender.
 echo.
 pause

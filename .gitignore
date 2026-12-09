@@ -3,17 +3,26 @@ build/
 dist/
 *.spec
 
-# Runtime secrets, exports & data — NEVER commit these
+# Runtime data, secrets & exports — NEVER commit these
+# (v5.1 stores them in %LOCALAPPDATA%\SidekickEDR; these cover portable mode)
 *.key
 *_sk.bin
 *_pk.bin
-sidekick_logs.enc
-sidekick_sessions.json
-sidekick_state.json
+sidekick_logs.enc*
+sidekick_logs.head
+sidekick_sessions.json*
+sidekick_sessions.db*
+sidekick_state.json*
+sidekick_config.json*
+sidekick_ranges.json*
 sidekick_vault/
+exports/
 sidekick_export_*.csv
+*.tampered
+portable.txt
 
-# Python cache
+# Python cache / tooling
 __pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
